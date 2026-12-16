@@ -1,0 +1,52 @@
+name: Generate profile stats
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/profile-stats.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-stats
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate stats cards
+        run: |
+          mkdir -p dist/stats dist/languages
+          curl --fail --location --silent --show-error --retry 3 \
+            --output dist/stats/stats.svg \
+            "https://github-readme-stats.vercel.app/api?username=msantos7gabriel&hide_title=false&hide_rank=false&show_icons=true&include_all_commits=true&count_private=true&disable_animations=false&theme=dracula&locale=en&hide_border=false"
+          curl --fail --location --silent --show-error --retry 3 \
+            --output dist/languages/languages.svg \
+            "https://github-readme-stats.vercel.app/api/top-langs?username=msantos7gabriel&locale=en&hide_title=false&layout=compact&card_width=320&langs_count=5&theme=dracula&hide_border=false"
+          grep -q '<svg' dist/stats/stats.svg
+          grep -q '<svg' dist/languages/languages.svg
+
+      - name: Publish stats card
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: stats-output
+          publish_dir: dist/stats
+          force_orphan: true
+
+      - name: Publish languages card
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: languages-output
+          publish_dir: dist/languages
+          force_orphan: true
